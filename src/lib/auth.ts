@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 export const AUTH_COOKIE = 'opencode-center-auth';
 
 export const AUTH_SECRET =
-  process.env.AUTH_SECRET ?? 'bexx-opencode-center-secret-change-me';
+  process.env.AUTH_SECRET ?? 'opencode-center-secret-change-me';
 
 export function sign(value: string, secret: string) {
   const stamp = Date.now();

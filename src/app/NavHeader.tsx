@@ -34,7 +34,7 @@ export default function NavHeader({ active, onNavigate }: NavHeaderProps) {
           </div>
           <div>
             <span className="text-xl font-bold text-blue-700 block leading-tight">OpenCode Center</span>
-            <span className="text-xs text-slate-500">bexx.my.id</span>
+            <span className="text-xs text-slate-500">OpenCode Center</span>
           </div>
         </div>
 

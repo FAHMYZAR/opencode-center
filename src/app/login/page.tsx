@@ -47,7 +47,7 @@ export default function LoginPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-800">OpenCode Center</h1>
-              <p className="text-sm text-slate-500">bexx.my.id</p>
+              <p className="text-sm text-slate-500">OpenCode Center</p>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
         </motion.div>
 
         <p className="text-center text-xs text-slate-400 mt-6">
-          Proteksi login · © 2026 bexx.my.id
+          Proteksi login · © 2026
         </p>
       </div>
     </div>

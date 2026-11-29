@@ -19,14 +19,9 @@ Dashboard web untuk mengelola [OpenCode](https://opencode.ai) MCP dari browser. 
 ## Instalasi
 
 ```bash
-# Clone
 git clone <url-repo> opencode-center
 cd opencode-center
-
-# Install dependencies
 npm install
-
-# Jalankan
 npm run dev
 ```
 
@@ -34,60 +29,45 @@ Buka [http://localhost:3000](http://localhost:3000) di browser.
 
 ## Konfigurasi
 
-### URL OpenCode Server
+Semua konfigurasi via env vars. Buat file `.env` di root:
 
-Edit `src/lib/config.ts`:
+```env
+# URL server OpenCode (default: http://127.0.0.1:4096)
+OPENCODE_BASE_URL=http://127.0.0.1:4096
 
-```ts
-export const OPENCODE_BASE_URL = 'https://bexx.my.id:49374';
-```
+# Password login (default: changeme)
+ADMIN_PASSWORD=changeme
 
-Ganti dengan URL server OpenCode kamu. Default: `https://bexx.my.id:49374`.
-
-### Password Login
-
-Password default: `koriyahmantep`.
-
-Ganti via env var:
-
-```bash
-# .env
-ADMIN_PASSWORD=secret-password-anda
-```
-
-### Auth Secret
-
-Secret untuk sign cookie auth di `src/lib/auth.ts`. Ganti di produksi:
-
-```bash
-# .env
+# Secret untuk sign cookie auth
 AUTH_SECRET=secret-acak-yang-panjang
 ```
 
-### Cloudflare Tunnel
+### Cloudflare Tunnel (opsional)
 
-Untuk akses via domain (bukan localhost), setup:
+Untuk akses via domain, setup `cloudflared`:
 
 ```yaml
-# /root/.cloudflared/config.yml
-tunnel: 2feba8e5-3fa7-41f3-b686-08ac96a983e6
-credentials-file: /root/.cloudflared/2feba8e5-3fa7-41f3-b686-08ac96a983e6.json
+# ~/.cloudflared/config.yml
+tunnel: <tunnel-id>
+credentials-file: ~/.cloudflared/<tunnel-id>.json
 
 ingress:
-  - hostname: bexx.my.id
-    service: http://127.0.0.1:49374
+  - hostname: <domain-mu>
+    service: http://127.0.0.1:4096
   - service: http_status:404
 ```
 
 ```bash
-cloudflared tunnel run bexx-web
+cloudflared tunnel run <tunnel-name>
 ```
+
+Set `OPENCODE_BASE_URL` ke `https://<domain-mu>:4096`.
 
 ## Penggunaan
 
 ### 1. Login
 
-Buka `https://bexx.my.id` (atau localhost) → masukkan password → masuk.
+Buka `http://localhost:3000` (atau URL domain kamu) → masukkan password → masuk.
 
 ### 2. Status
 
@@ -131,7 +111,7 @@ opencode-center/
 │   │   ├── ThreeBackground.tsx # 3D particle background (Three.js)
 │   │   ├── StatsBar.tsx      # Stats row (MCP servers, tools, browsers, status)
 │   │   ├── FeatureCard.tsx   # Feature card (Monitoring, Terminal, AI, A11y)
-│   │   ├── ServerCard.tsx    # Server status card (Playwright, NightMarquee, A11y)
+��   │   ├── ServerCard.tsx    # Server status card (Playwright, NightMarquee, A11y)
 │   │   ├── TerminalPanel.tsx # Terminal interaktif (input + output)
 │   │   ├── AIChecker.tsx     # Cek AI look (URL form + hasil)
 │   │   ├── A11yTester.tsx    # Test a11y WCAG (URL form + violations)
@@ -177,13 +157,11 @@ npm start
 | `framer-motion` 14.14 | Animasi transisi |
 | `lucide-react` 1.84 | Ikon SVG |
 | `tailwindcss` 4.3.3 | Styling utility |
-| `playwright` 1.65 | MCP server (bukan untuk web, tapi di dependencies) |
 
 ## Catatan
 
-- OpenCode server harus berjalan di port `49374` (atau set `OPENCODE_BASE_URL` sesuai).
+- OpenCode server harus berjalan di port `4096` (atau set `OPENCODE_BASE_URL` sesuai).
 - OpenCode butuh auth: `opencode auth list` untuk cek, atau `opencode service status`.
-- Kalau pakai Cloudflare tunnel, pastikan tunnel register ke Cloudflare (QUIC protocol).
 
 ## Lisensi
 

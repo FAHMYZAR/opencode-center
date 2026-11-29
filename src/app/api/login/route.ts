@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { AUTH_COOKIE, AUTH_SECRET, issueAuthToken } from '@/lib/auth';
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'koriyahmantep';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'changeme';
 
 export async function POST(req: Request) {
   const { password } = await req.json();

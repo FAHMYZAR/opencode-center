@@ -136,7 +136,7 @@ export default function Home() {
  </AnimatePresence>
  </main>
  <footer className="glass border-t border-slate-200 py-6 text-center text-sm text-slate-500">
- OpenCode Command Center · bexx.my.id · 2026
+ OpenCode Command Center · 2026
  </footer>
  </div>
  );
