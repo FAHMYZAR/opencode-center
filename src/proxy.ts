@@ -1,13 +1,20 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-import { AUTH_COOKIE, AUTH_SECRET, verify } from '@/lib/auth';
+import { AUTH_COOKIE, COOKIE_TTL_MS, verify } from '@/lib/auth';
+import { getEnv } from '@/lib/env';
 
-const COOKIE_TTL_MS = 60 * 60 * 24 * 7 * 1000;
-
+/**
+ * Guard halaman: belum login = redirect ke /login.
+ *
+ * Matcher sengaja mengecualikan `api`: route API memeriksa auth-nya
+ * sendiri (lihat isAuthenticated di lib/auth) supaya route publik
+ * seperti /api/login tetap bisa dijangkau dan route privat menjawab
+ * 401 JSON, bukan redirect HTML.
+ */
 export function proxy(request: NextRequest) {
   const token = request.cookies.get(AUTH_COOKIE)?.value;
-  const valid = verify(token, AUTH_SECRET, COOKIE_TTL_MS);
+  const valid = verify(token, getEnv().authSecret, COOKIE_TTL_MS);
 
   if (!valid) {
     const loginUrl = new URL('/login', request.url);

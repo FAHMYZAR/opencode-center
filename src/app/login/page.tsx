@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, FormEvent } from 'react';
-import { motion } from 'framer-motion';
-import { Lock, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -32,32 +31,23 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-x-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-cyan-50" />
-      <div className="relative w-full max-w-md mx-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl border border-blue-100 p-8"
-        >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg">
-              <ShieldCheck className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-800">OpenCode Center</h1>
-              <p className="text-sm text-slate-500">OpenCode Center</p>
-            </div>
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="w-full max-w-sm">
+        <div className="bg-[#0e0e10] border border-white/10 rounded-2xl p-6 md:p-7 fade-in">
+          <div className="mb-7">
+            <h1 className="sr-only">OpenCode Center</h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/wordmark.png" alt="OpenCode Center" className="w-60 max-w-full mx-auto" />
+            <p className="text-sm text-zinc-400 text-center mt-3">Masuk untuk melanjutkan</p>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
+              <label htmlFor="password" className="block text-sm font-medium text-zinc-300 mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="password"
                   type="password"
@@ -66,13 +56,13 @@ export default function LoginPage() {
                   placeholder="Masukkan password"
                   autoFocus
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-white/10 bg-[#1a1a1e] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400/40"
                 />
               </div>
             </div>
 
             {error && (
-              <p className="text-sm text-red-600" role="alert">
+              <p className="text-sm text-red-400" role="alert">
                 {error}
               </p>
             )}
@@ -80,17 +70,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy || !password}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-xl font-medium transition-all"
+              className="w-full bg-white hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed text-black py-2.5 rounded-lg text-sm font-semibold transition-colors"
             >
               {busy ? 'Memproses...' : 'Masuk'}
-              <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-        </motion.div>
+        </div>
 
-        <p className="text-center text-xs text-slate-400 mt-6">
-          Proteksi login · © 2026
-        </p>
+        <p className="text-center text-xs text-zinc-500 mt-5">Proteksi login · © 2026</p>
       </div>
     </div>
   );

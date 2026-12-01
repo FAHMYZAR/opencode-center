@@ -1,20 +1,45 @@
 # OpenCode Center
 
-Dashboard web untuk mengelola [OpenCode](https://opencode.ai) MCP dari browser. Pantau server, jalankan perintah, dan periksa website untuk masalah AI look — semuanya dalam satu dashboard.
+Dashboard web untuk mengelola [OpenCode](https://opencode.ai) v2 dari browser, terutama dari HP: pantau status server di halaman **Status**, lalu bekerja dengan agent-nya di halaman **Work**. Semua panggilan ke OpenCode lewat proxy di server dashboard, jadi browser tidak pernah bicara langsung ke server OpenCode dan kredensial OpenCode tidak pernah sampai ke browser.
 
 ## Tampilan
 
-- **Status** — monitoring real-time 3 MCP server (Playwright, NightMarquee, A11y)
-- **Terminal** — jalankan perintah OpenCode langsung dari browser
-- **AI Check** — deteksi website yang terlihat seperti hasil AI generatif
-- **Accessibility** — test WCAG Level AA
-- **3D Background** — partikel Three.js interaktif
-- **Login** — proteksi password (httpOnly signed cookie)
+- **Status**: monitoring gaya uptime monitor. Versi OpenCode, jumlah sesi tersimpan (Saved), latensi pengecekan terakhir (Last Respons), dan status kesehatan server. Data asli dari server, disegarkan otomatis tiap 10 detik.
+- **Work**: chat dengan agent OpenCode. Percakapan streaming lengkap dengan timeline tool, daftar sesi di sidebar yang bisa diseret, pencarian sesi, dan tombol sesi baru melayang.
+- **Settings**: kelola remote OpenCode (lihat bagian Multi-Remote).
+- **Login**: proteksi password dengan cookie bertanda tangan HMAC (httpOnly), rate limit percobaan login, dan security header.
 
-## Prerequisites
+Di bawah composer Work tertulis **OpenCode-Center V1.0.0**.
+
+## Fitur Work
+
+- **Sesi baru wajib pilih folder.** Membuat sesi baru membuka pemilih folder (FolderPicker): jelajahi subfolder, buat folder baru, dan sesi langsung dibuat di folder itu. Path proyek sesi tampil di header Work dan di daftar sesi. Mengirim pesan pertama tanpa sesi aktif juga membuka pemilih folder dulu.
+- **RequestDock.** Kalau agent berhenti menunggu jawaban, kartu permintaan muncul di atas composer: form dari tool `question` diisi per field seperti wizard, dan kartu permission menyediakan pilihan Sekali / Selalu / Tolak lengkap dengan pratinjau diff. Selama putaran berjalan, tombol kirim berubah menjadi tombol Stop (interrupt).
+- **Real-time.** Event dari OpenCode diteruskan ke browser lewat relay SSE, jadi status putaran dan kartu form/permission muncul seketika. Polling berkala tetap jalan sebagai cadangan, dan sinkronisasi penuh terjadi setiap stream tersambung.
+- **Paginasi pesan.** Riwayat sesi dimuat 30 pesan pertama; pesan lama dimuat per halaman (80 pesan) lewat tombol muat pesan lama. Pesan `compaction` tampil sebagai pemisah "Konteks diringkas".
+- **Slash command.** Mengetik `/` di composer membuka daftar command dari server OpenCode (antara lain `/init`, `/review`, `/goal`, `/automation`), ditambah `/compact` lokal untuk meringkas konteks sesi.
+- **Lampiran.** ocku tidak membatasi jumlah lampiran. Batasnya ada di server OpenCode sendiri: lampiran inline maksimal 20 MiB per file (20.971.520 byte). File yang lebih besar diunggah ke folder sesi di disk server (`<folder sesi>/.ocku-uploads/`) dan dirujuk lewat path-nya di dalam prompt, jadi agent membacanya langsung dari disk. Unggahan ke disk hanya untuk remote lokal.
+
+## Multi-Remote
+
+Satu dashboard bisa mengendalikan beberapa server OpenCode:
+
+- Remote bawaan bernama **local** (server OpenCode di mesin yang sama dengan dashboard) dan tidak bisa dihapus.
+- Tambah remote dengan tiga cara: **scan QR** pairing dari kamera, **tempel link pairing**, atau **manual** (URL + password, dites dulu sebelum disimpan).
+- Pairing mengikuti kontrak OpenCode: jalankan `opencode pair --url <origin>` di mesin target, dapatkan link `<origin>/auth/connect/<kode>` yang sekali pakai, dan token dari link itu dipakai sebagai password Basic dengan format `opencode:<token>` (bukan Bearer).
+- Registry remote disimpan di server (`data/remotes.json`, izin file 0600). Kredensial tidak pernah dikirim ke browser.
+- Remote aktif dipilih per browser (cookie httpOnly), dan sesi Work yang terbuka diingat per remote.
+
+## Prasyarat
 
 - [Node.js](https://nodejs.org) 22+
-- [OpenCode](https://opencode.ai) v2.x (diinstal dan jalan di server)
+- [OpenCode](https://opencode.ai) v2.x, dijalankan sebagai server:
+
+```bash
+OPENCODE_PASSWORD=<password-server> opencode serve --port 4096
+```
+
+Kalau `OPENCODE_PASSWORD` tidak diatur, server membuat password sendiri dan mencetaknya ke log startup (`server password ...`). Password itu yang dipakai dashboard untuk auth Basic ke API OpenCode.
 
 ## Instalasi
 
@@ -22,80 +47,39 @@ Dashboard web untuk mengelola [OpenCode](https://opencode.ai) MCP dari browser. 
 git clone <url-repo> opencode-center
 cd opencode-center
 npm install
-npm run dev
+cp .env.example .env   # lalu isi nilainya
+npm run build
+npm start
 ```
 
-Buka [http://localhost:3000](http://localhost:3000) di browser.
+Buka [http://localhost:3000](http://localhost:3000) di browser. Port bisa diganti lewat env `PORT`.
 
 ## Konfigurasi
 
-Semua konfigurasi via env vars. Buat file `.env` di root:
+Semua konfigurasi via env vars (lihat `.env.example`):
 
-```env
-# URL server OpenCode (default: http://127.0.0.1:4096)
-OPENCODE_BASE_URL=http://127.0.0.1:4096
+| Variabel | Fungsi | Default |
+|---|---|---|
+| `OPENCODE_BASE_URL` | URL server OpenCode | `http://127.0.0.1:4096` |
+| `OPENCODE_PASSWORD` | Password server OpenCode untuk auth API | (kosong) |
+| `ADMIN_PASSWORD` | Password login dashboard | wajib diatur di production |
+| `AUTH_SECRET` | Secret penanda tangan cookie auth | wajib diatur di production |
 
-# Password login (default: changeme)
-ADMIN_PASSWORD=changeme
-
-# Secret untuk sign cookie auth
-AUTH_SECRET=secret-acak-yang-panjang
-```
-
-### Cloudflare Tunnel (opsional)
-
-Untuk akses via domain, setup `cloudflared`:
-
-```yaml
-# ~/.cloudflared/config.yml
-tunnel: <tunnel-id>
-credentials-file: ~/.cloudflared/<tunnel-id>.json
-
-ingress:
-  - hostname: <domain-mu>
-    service: http://127.0.0.1:4096
-  - service: http_status:404
-```
-
-```bash
-cloudflared tunnel run <tunnel-name>
-```
-
-Set `OPENCODE_BASE_URL` ke `https://<domain-mu>:4096`.
+**Fail-closed:** di production (`NODE_ENV=production`), aplikasi menolak jalan kalau `ADMIN_PASSWORD` atau `AUTH_SECRET` belum diatur atau masih sama dengan default yang terbit di repo ini. Tidak ada kredensial bawaan yang bisa dipakai masuk.
 
 ## Penggunaan
 
 ### 1. Login
 
-Buka `http://localhost:3000` (atau URL domain kamu) → masukkan password → masuk.
+Buka dashboard, masukkan `ADMIN_PASSWORD`. Setelah 5 kali gagal dari satu IP, percobaan berikutnya diblokir selama 5 menit.
 
 ### 2. Status
 
-Tab **Status** menampilkan:
-- 3 MCP server (Playwright, NightMarquee, A11y) — status connected/pending
-- 4 feature cards (Monitoring, Terminal, Cek AI Look, A11y)
-- Stats bar (3 MCP servers, 40+ tools, 3 browsers, Live)
+Tab **Status** menampilkan data asli dari server OpenCode: versi, latensi pengecekan terakhir, jumlah sesi tersimpan, dan status kesehatan. Kalau OpenCode mati atau password API salah, panel menampilkan pesan errornya, bukan status palsu.
 
-### 3. Terminal
+### 3. Work
 
-Tab **Terminal** — ketik perintah OpenCode, execute, lihat output:
-
-```
-$ opencode run "refactor this function"
-> Output dari OpenCode...
-```
-
-### 4. Cek AI Look
-
-Tab **AI Check** → masukkan URL website → klik "Cek Sekarang":
-- Hijau = tidak ada indikasi AI
-- Merah = list masalah AI look terdeteksi
-
-### 5. Accessibility
-
-Tab **AI Check** → bagian A11y → masukkan URL → "Test WCAG":
-- Hijau = lolos WCAG 2.1 AA
-- Kuning/merah = list violations
+Tab **Work**: pilih sesi di sidebar atau buat sesi baru (wajib pilih folder dulu), lalu kirim pesan ke agent. Jawaban agent, pemakaian tool, kartu form dan permission, semuanya tampil langsung di thread. File bisa dilampirkan lewat tombol klip; file besar otomatis diunggah ke folder sesi.
 
 ## Struktur Proyek
 
@@ -103,43 +87,45 @@ Tab **AI Check** → bagian A11y → masukkan URL → "Test WCAG":
 opencode-center/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx          # Dashboard utama (Status, Terminal, AI Check)
-│   │   ├── login/page.tsx    # Halaman login
-│   │   ├── layout.tsx        # Root layout + font
-│   │   ├── globals.css       # Tailwind + 3D CSS animations
-│   │   ├── NavHeader.tsx     # Navbar sticky + tab + logout
-│   │   ├── ThreeBackground.tsx # 3D particle background (Three.js)
-│   │   ├── StatsBar.tsx      # Stats row (MCP servers, tools, browsers, status)
-│   │   ├── FeatureCard.tsx   # Feature card (Monitoring, Terminal, AI, A11y)
-��   │   ├── ServerCard.tsx    # Server status card (Playwright, NightMarquee, A11y)
-│   │   ├── TerminalPanel.tsx # Terminal interaktif (input + output)
-│   │   ├── AIChecker.tsx     # Cek AI look (URL form + hasil)
-│   │   ├── A11yTester.tsx    # Test a11y WCAG (URL form + violations)
+│   │   ├── page.tsx              # Dashboard (Status, Work, Settings)
+│   │   ├── login/page.tsx        # Halaman login
+│   │   ├── layout.tsx            # Root layout + font (next/font)
+│   │   ├── globals.css           # Tailwind v4
 │   │   └── api/
-│   │       ├── login/route.ts   # POST /api/login (verifikasi password, set cookie)
-│   │       └── logout/route.ts  # POST /api/logout (clear cookie)
-│   │   └── proxy.ts            # Auth guard (redirect / → /login kalau belum login)
-│   └── lib/
-│       ├── config.ts         # OPENCODE_BASE_URL, opencodeUrl()
-│       └── auth.ts           # HMAC sign/verify cookie, AUTH_SECRET
-├── next.config.ts
-├── package.json
-└── tsconfig.json
+│   │       ├── login/route.ts    # POST /api/login (rate limited)
+│   │       ├── logout/route.ts   # POST /api/logout
+│   │       ├── remotes/          # Registry remote + pairing + remote aktif
+│   │       └── opencode/
+│   │           ├── health/route.ts    # GET laporan kesehatan OpenCode
+│   │           ├── sessions/route.ts  # Daftar, buat, dan hapus sesi
+│   │           ├── messages/route.ts  # Riwayat pesan (paginasi cursor)
+│   │           ├── prompt/route.ts    # Kirim prompt + lampiran
+│   │           ├── upload/route.ts    # Unggah file besar ke folder sesi
+│   │           ├── commands/route.ts  # Daftar slash command
+│   │           ├── requests/route.ts  # Form (question) + permission
+│   │           ├── interrupt/route.ts # Stop putaran berjalan
+│   │           ├── folders/route.ts   # Jelajah + buat folder sesi
+│   │           └── events/route.ts    # Relay SSE event OpenCode
+│   ├── components/
+│   │   ├── layout/               # NavHeader (pill Status | Work)
+│   │   ├── status/               # Kartu monitoring
+│   │   ├── work/                 # Thread, composer, sidebar sesi, RequestDock, FolderPicker
+│   │   └── settings/             # Kelola remote
+│   ├── hooks/                    # useHealth, polling, SSE
+│   ├── lib/
+│   │   ├── env.ts                # Akses env terpusat, fail-closed
+│   │   └── auth.ts               # HMAC sign/verify cookie, cek password
+│   ├── server/
+│   │   ├── opencode/OpenCodeClient.ts  # Client API OpenCode v2
+│   │   ├── remotes/RemoteStore.ts      # Registry remote (data/remotes.json)
+│   │   └── security/rate-limit.ts      # Rate limiter login
+│   └── proxy.ts                  # Auth guard halaman
+├── data/                         # Registry remote (0600, tidak ikut git)
+├── next.config.ts                # Termasuk security headers
+└── package.json
 ```
 
 ## Deploy
-
-### Vercel
-
-```bash
-npm run build
-npx vercel
-```
-
-Set env vars di Vercel:
-- `OPENCODE_BASE_URL` = URL server OpenCode kamu
-- `ADMIN_PASSWORD` = password login
-- `AUTH_SECRET` = secret acak
 
 ### Self-hosted
 
@@ -148,20 +134,29 @@ npm run build
 npm start
 ```
 
+Atau pakai PM2 dengan `ecosystem.config.cjs` sebagai titik awal (sesuaikan `cwd` dengan lokasi clone kamu). Dashboard dan `opencode serve` idealnya di mesin yang sama atau satu jaringan privat. Jalur ini yang didukung penuh: registry remote dan file unggahan butuh filesystem persisten di server.
+
+### Cloudflare Tunnel (opsional)
+
+Arahkan tunnel ke port dashboard (3000), **bukan** ke port OpenCode:
+
+```yaml
+ingress:
+  - hostname: <domain-mu>
+    service: http://127.0.0.1:3000
+  - service: http_status:404
+```
+
+Jangan pernah mengekspos port OpenCode (4096) langsung ke internet. API OpenCode bisa menjalankan perintah di mesinnya; satu-satunya pintu masuk publik harus dashboard yang sudah ber-login ini.
+
 ## Dependencies
 
 | Package | Fungsi |
 |---|---|
 | `next` 16.4.6 | Framework web (App Router) |
-| `three` 0.187 | 3D particle background |
-| `framer-motion` 14.14 | Animasi transisi |
-| `lucide-react` 1.84 | Ikon SVG |
+| `react` 19.3.0 | Library UI |
 | `tailwindcss` 4.3.3 | Styling utility |
-
-## Catatan
-
-- OpenCode server harus berjalan di port `4096` (atau set `OPENCODE_BASE_URL` sesuai).
-- OpenCode butuh auth: `opencode auth list` untuk cek, atau `opencode service status`.
+| `lucide-react` 1.84 | Ikon SVG |
 
 ## Lisensi
 

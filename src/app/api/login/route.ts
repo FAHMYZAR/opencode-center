@@ -1,34 +1,45 @@
 import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-import { AUTH_COOKIE, AUTH_SECRET, issueAuthToken } from '@/lib/auth';
+import { AUTH_COOKIE, COOKIE_TTL_MS, issueAuthToken, passwordMatches } from '@/lib/auth';
+import { getEnv } from '@/lib/env';
+import { loginRateLimiter } from '@/server/security/rate-limit';
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'changeme';
+export async function POST(req: NextRequest) {
+  const env = getEnv();
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 
-export async function POST(req: Request) {
-  const { password } = await req.json();
+  if (loginRateLimiter.isBlocked(ip)) {
+    return NextResponse.json(
+      { ok: false, error: 'Terlalu banyak percobaan login. Coba lagi dalam beberapa menit.' },
+      { status: 429 }
+    );
+  }
+
+  let password: unknown;
+  try {
+    ({ password } = await req.json());
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
   if (typeof password !== 'string') {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const valid =
-    password.length === ADMIN_PASSWORD.length &&
-    Array.from(password).reduce(
-      (acc, ch, i) => acc | (ch.charCodeAt(0) ^ ADMIN_PASSWORD.charCodeAt(i)),
-      0
-    ) === 0;
-
-  if (!valid) {
+  if (!passwordMatches(password, env.adminPassword)) {
+    loginRateLimiter.recordFailure(ip);
     return NextResponse.json({ ok: false }, { status: 401 });
   }
+  loginRateLimiter.recordSuccess(ip);
 
-  const token = issueAuthToken(AUTH_SECRET);
+  const token = issueAuthToken(env.authSecret);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(AUTH_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: COOKIE_TTL_MS / 1000,
   });
   return res;
 }
